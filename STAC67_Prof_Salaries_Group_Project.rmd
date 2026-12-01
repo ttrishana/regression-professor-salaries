@@ -651,7 +651,7 @@ coef_tab$lower <- ci_tab[, 1]
 coef_tab$upper <- ci_tab[, 2]
 rownames(coef_tab) <- NULL
 coef_tab <- coef_tab[, c("term", "Estimate", "Std. Error", "t value",
-                         "Pr(>|t|)", "lower", "upper")]
+                         "Pr(>|t|)")]
 knitr::kable(coef_tab, digits=4,
              caption="Model A coefficient estimates and conventional 95% confidence intervals")
 
