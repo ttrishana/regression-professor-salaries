@@ -8,6 +8,10 @@ Old Q: "Are there significant differences in professors’ salaries between men 
 
 Is there an association between professors' sex and salary after accounting for academic rank, experience (years since obtaining a PhD and years of service), and discipline (theoretical/applied), considering the unequal representation of male and female professors in the dataset?
 
+### Objective
+
+To compare the salaries of male and female professors from one US college during the 2008–2009 school year, after adjusting for academic rank, experience (years since obtaining a PhD and years of service), and discipline (theoretical/applied). Raw salary comparisons may overlook these factors, making it difficult to determine whether salary differences are associated with sex or other academic characteristics. Therefore, this analysis investigates whether sex is associated with professors' salaries after accounting for these factors. Multiple linear regression will be used to assess whether a salary difference between male and female professors remains after adjustment. If a significant difference remains, this may indicate a potential salary disparity between sexes at the college, warranting further investigation. If the difference is no longer significant, this may suggest that other factors, such as academic rank, experience, or discipline, help explain the observed salary differences.
+
 ### Multilinear regression and its residuals
 ```{r pressure, echo=FALSE, out.width="50%", results = 'hide', message=FALSE, warning=FALSE}
 library(ggplot2)
