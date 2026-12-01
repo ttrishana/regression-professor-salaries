@@ -3,10 +3,13 @@ title: "C67 Report"
 output: html_document
 ---
 ### Question
+
+Old Q: "Are there significant differences in professors’ salaries between men and women after accounting for academic rank, experience (years since obtaining a PhD, years of service), and discipline (theoretical/applied)?"
+
 Is there an association between professors' sex and salary after accounting for academic rank, experience (years since obtaining a PhD and years of service), and discipline (theoretical/applied), considering the unequal representation of male and female professors in the dataset?
 
 ### Multilinear regression and its residuals
-```{r pressure, echo=FALSE, out.width="50%"}
+```{r pressure, echo=FALSE, out.width="50%", results = 'hide', message=FALSE, warning=FALSE}
 library(ggplot2)
 prof_data <- read.csv("professors_salaries.csv")
 
@@ -69,7 +72,7 @@ We observe considerable variability, as the data points are widely spread around
 
 # Setup
 
-```{r data}
+```{r data, echo=FALSE, results = 'hide', message = FALSE}
 library(ggplot2)
 sal <- read.csv("professors_salaries.csv")
 # [L15/16] on qualitative predictors, convert qualitative variables to factors!
@@ -86,7 +89,7 @@ n <- nrow(sal)
 
 ## 3.1 Starting model
 
-```{r m0}
+```{r m0, echo=FALSE, results = 'hide', message = FALSE}
 #fitting all 5 predictors to the response variable salary
 m0 <- lm(salary ~ yrs.since.phd + yrs.service + sex + rank + discipline, data = sal)
 summary(m0)
@@ -101,10 +104,10 @@ summary(m0)
 
 ## 3.2 Transforming the response
 
-### Diagnostics of the starting model (residual plots and Shapiro-Wilk Test):
+### Diagnostics of the starting model (Residual plots and Shapiro-Wilk Test):
 
-```{r m0-diagnostics}
-# draw the standard residual plots and run the shapiro test
+```{r m0-diagnostics, echo=FALSE, results = 'hide', message = FALSE, fig.height=3, fig.width=6.5, fig.align="center"}
+# draw the standard residual plots and run the Shapiro test
 library(ggplot2)
 d0 <- data.frame(fitted = fitted(m0), resid = resid(m0), case = 1:n)
 d0$label <- paste0("$", format(sal$salary[d0$case], big.mark = ","))
@@ -123,7 +126,7 @@ shapiro.test(resid(m0))
 
 ### Brown-Forsythe test (split on the fitted values):
 
-```{r m0-bf}
+```{r m0-bf, echo=FALSE, results = 'hide', message = FALSE}
 # test for constant variance using the Brown-Forsythe test
 # split the residuals into two groups based on whether the fitted value is above or below the median
 # then compute the absolute deviations from the median of each group and run a two-sample t-test
@@ -141,17 +144,18 @@ t.test(d1, d2, var.equal = TRUE)
 
 **Conclusion**: the linearity assumption holds, but normality and equal variance fail. The pattern is right skew with spread growing as salary rises, which is a sign that the response needs a transformation. That justifies a Box-Cox step next. 
 
-Box-Cox (read lambda-hat and its 95% CI off the plot):
+Box-Cox (read $\hat{\lambda}$ and its 95% CI off the plot):
 
-```{r boxcox}
+```{r boxcox, echo=FALSE, results = 'hide', message = FALSE, fig.height=4.5, fig.align="center"}
 library(MASS)
 boxcox(m0)
 ```
+
 The Box-Cox plot shows that the 95% CI for lambda is roughly (-1.1, -0.5), which does not include 0 (log/ln) or 1 (no transformation), but does contain -1 (reciprocal). Because the skew and growing spread are the pattern for which ln Y is recommended, and because log coefficients give the sex effect as a percentage difference, we will compare ln Y with the reciprocal (λ = -1, inside the CI). 
 
 Comparing log(salary) and 1/salary:
 
-```{r compare-transformations}
+```{r compare-transformations, echo=FALSE, results = 'hide', message = FALSE}
 
 # refit transformed models and redo shapiro-wilk test
 m1 <- lm(log(salary) ~ yrs.since.phd + yrs.service + sex + rank + discipline, data = sal)
@@ -173,7 +177,7 @@ t.test(d1, d2, var.equal = TRUE)
 tapply(resid(m0), sal$rank, sd); tapply(resid(m1), sal$rank, sd); tapply(resid(mr), sal$rank, sd)
 ```
 
-```{r m1}
+```{r m1, echo=FALSE, results = 'hide'}
 summary(m1)
 ```
 
@@ -189,7 +193,7 @@ So, we adopt log(salary). It corrects the skew and makes the residuals roughly s
 
 ## 3.3 Polynomial terms
 
-```{r curvature-plots, fig.height = 4}
+```{r curvature-plots, fig.height = 4, echo=FALSE, results = 'hide', message = FALSE, fig.height=4, fig.width=6.5, fig.align="center"}
 d1 <- data.frame(phd = sal$yrs.since.phd, serv = sal$yrs.service, resid = resid(m1))
 ggplot(d1, aes(x = phd, y = resid)) +
   geom_point() +
@@ -204,7 +208,7 @@ ggplot(d1, aes(x = serv, y = resid)) +
 ```
 
 
-```{r polynomial-tests}
+```{r polynomial-tests, echo=FALSE, results = 'hide', message = FALSE}
 m2 <- lm(log(salary) ~ phd.c + I(phd.c^2) + serv.c + sex + rank + discipline, data = sal)
 anova(m1, m2)                                                     # phd^2
 m2s <- lm(log(salary) ~ phd.c + I(phd.c^2) + serv.c + I(serv.c^2) + sex + rank + discipline, data = sal)
@@ -221,7 +225,7 @@ Centring cut the correlation between yrs.since.phd and its square from 0.96 to 0
 
 Interactions with sex:
 
-```{r sex-interactions}
+```{r sex-interactions, echo=FALSE, results = 'hide', message = FALSE}
 # each sex interaction asks whether the gender gap differs across a group, so all four are tested in m2:
 anova(m2, lm(log(salary) ~ phd.c + I(phd.c^2) + serv.c + sex + rank + discipline + sex:rank, data = sal))
 anova(m2, lm(log(salary) ~ phd.c + I(phd.c^2) + serv.c + sex + rank + discipline + sex:discipline, data = sal))
@@ -234,7 +238,7 @@ We tested whether the gender gap differs across groups by adding each sex intera
 
 Other interactions:
 
-```{r other-interactions}
+```{r other-interactions, echo=FALSE, results = 'hide', message = FALSE}
 anova(m2, lm(log(salary) ~ phd.c + I(phd.c^2) + serv.c + sex + rank + discipline + phd.c:rank + serv.c:rank, data = sal))
 anova(m2, lm(log(salary) ~ phd.c + I(phd.c^2) + serv.c + sex + rank + discipline + rank:discipline, data = sal))
 ```
@@ -243,7 +247,7 @@ We also tested whether rank changes the effect of the other predictors, with par
 
 ## 3.5 Overlap between yrs.since.phd and yrs.service
 
-```{r experience-overlap}
+```{r experience-overlap, echo=FALSE, results = 'hide', message=FALSE, warning=FALSE}
 cor(sal$yrs.since.phd, sal$yrs.service)
 library(car)
 vif(m1)
@@ -252,7 +256,7 @@ yrs.since.phd and yrs.service are highly correlated (r = 0.91), with VIFs of 7.5
 
 ## 3.6 Full model
 
-```{r full}
+```{r full, echo=FALSE, results = 'hide', message = FALSE}
 full <- lm(log(salary) ~ phd.c + I(phd.c^2) + serv.c + sex + rank + discipline +
              sex:rank + sex:discipline + sex:phd.c + sex:serv.c +
              phd.c:rank + serv.c:rank + rank:discipline, data = sal)
@@ -265,7 +269,7 @@ We compare the candidate models on all 397 professors, the same data as the rest
 
 ### Automatic search procedures
 
-```{r step-search}
+```{r step-search, echo=FALSE, results = 'hide', message = FALSE}
 # [L18/L20] backward elimination from the full model, with AIC then BIC
 back.aic <- step(full, direction = "backward", trace = 0)
 back.bic <- step(full, direction = "backward", trace = 0, k = log(n))
@@ -273,7 +277,7 @@ back.aic$anova                                                    # the path: wh
 back.bic$anova                                                    # same with the BIC (the column says AIC)
 ```
 
-```{r forward-stepwise}
+```{r forward-stepwise, echo=FALSE, results = 'hide', message = FALSE}
 # [L18/L20] forward selection and stepwise regression, from the intercept alone, with AIC then BIC
 null <- lm(log(salary) ~ 1, data = sal)
 forw.aic <- step(null, scope = formula(full), direction = "forward", trace = 0)
@@ -307,7 +311,7 @@ For comparison, we add the model without phd.c² and the full model of 3.6.
 
 ### Criteria for the candidate models
 
-```{r candidates}
+```{r candidates, echo=FALSE, results = 'hide', message = FALSE}
 # [L18] the candidate models, on all 397 professors
 m.none <- lm(log(salary) ~ phd.c + serv.c + sex + rank + discipline, data = sal)
 mA <- lm(log(salary) ~ phd.c + I(phd.c^2) + serv.c + sex + rank + discipline, data = sal)
@@ -343,7 +347,7 @@ for (fit in list(m.none, mA, mB, mC, mD, full)) {
 
 ## 4.2 Final model
 
-**Choice: model A.** It is the model chosen by BIC and the simplest candidate, and the other criteria improve on it only slightly (PRESS 13.11 against 12.90, adjusted R² 0.525 against 0.533). It also answers the question with a single sex gap.
+**Choice: Model A.** It is the model chosen by BIC and the simplest candidate, and the other criteria improve on it only slightly (PRESS 13.11 against 12.90, adjusted R² 0.525 against 0.533). It also answers the question with a single sex gap.
 
 - B, C and D add phd.c × rank, which lets salaries rise with experience at different rates in each rank. It improves the fit only slightly, and it is not needed to answer our question about the sex gap.
 - C and D also add sex × discipline, which would let the gap differ between theoretical and applied departments. This interaction was not significant in 3.4 (F = 1.73, p = 0.19), so we report one gap for both.
@@ -354,7 +358,7 @@ Model A answers the question best because it holds fixed every variable the ques
 
 Model A is exactly model m2 of 3.3, fitted on all 397 professors.
 
-```{r final}
+```{r final, echo=FALSE, results = 'hide', message = FALSE}
 fA <- log(salary) ~ phd.c + I(phd.c^2) + yrs.service + sex + rank + discipline
 final <- lm(fA, data = sal)                                       # = m2, refitted on all the data
 summary(final)
@@ -374,7 +378,7 @@ and discuss the remedial measures taken.
 ### 5.1 Residual Analysis
 Below, from left to right, is the residuals vs fitted and the Q-Q plot
 
-```{r, out.width="50%", echo=FALSE}
+```{r, out.width="50%", echo=FALSE, results = 'hide', message = FALSE}
 
 # setup
 n <- nrow(sal); p <- length(coef(final))
@@ -408,9 +412,9 @@ ggplot(d, aes(sample = r)) + stat_qq() + stat_qq_line(colour = "red") +
 around the zero across the range of fitted values, and the loess curve stays 
 close to zero except for a small downward bend at the far right. There are only
 a few observations here, this no strong evidence that the mean structure is misspecified.
-Overall, the linar form of the model looks adequate. The spread of residuals is not
+Overall, the linear form of the model looks adequate. The spread of residuals is not
 constant as it is noticeably larger for the higher fitted values compared to the lower and 
-almost all points +/- 2 are in the rgiht half of the plot. This is a mild
+almost all points +/- 2 are in the right half of the plot. This is a mild
 violation of constant variance and means that standard errors and p-values should be read with 
 some caution
 
@@ -491,6 +495,74 @@ This suggests that our conclusion is not driver by unsual observations. In concl
 we keep all 397 observations  in the final model as there is no evidence that
 ay of them cause data errors.
 
-### 5.3 Mulicollinearity
+### 5.3 Multicollinearity
+
+```{r, echo = FALSE, results = 'hide', message = FALSE, warning = FALSE}
+library(car)
+vif(mA)
+```
+
+
+Multicollinearity occurs when predictors have a strong correlation with each other. This makes it
+difficult to assess the individual effect of each predictor, as it makes the estimates unstable.
+What allows us to check for multicollinearity is the variance inflation factor (VIF) for each
+individual variable in Model A.
+
+| Predictor | GVIF | Df | $\text{GVIF}^{1/(2 \cdot \text{Df})}$ |
+| :--- | :---: | :---: | ---: |
+| phd.c | 8.59 | 1 | 2.93 |
+| phd.c$^2$ | 2.42 | 1 | 1.56 |
+| serv.c | 6.13 | 1 | 2.48 |
+| sex | 1.04 | 1 | 1.02 |
+| rank | 4.33 | 2 | 1.44 |
+| discipline | 1.06 | 1 | 1.03 |
+
+Note on GVIF: GVIF is the VIF exactly when the degrees of freedom (Df) is equal to 1.
+All of our predictors have a Df = 1, except for rank, which has a Df = 2. This is because rank
+has three categories: assistant professor, associate professor, and full professor (3 - 1 = 2).
+If we square 1.44, we roughly get a value of 2.08, so rank's VIF is still within reason. 
+A VIF above 10 is when multicollinearity becomes a serious issue or when the mean VIF is well above 1.
+
+In our data, the years since obtaining a PhD and years of service have a strong correlation ($r = 0.91$).
+However, in the model chosen (Model A), both predictors stay under a VIF of 10 (8.59 and 6.13 respectively).
+All other predictors have lower VIFs (with an overall GVIF average of 3.93).
+In other words, our predictors have moderate multicollinearity.
+
+Looking back to Section 3.5, the VIFs for phd.c and serv.c (8.59 and 6.13) increased (compared to 7.5 and 5.9)
+when phd.c$^2$ was added to the model. A slight issue we noticed within Section 3.1 is that even though 
+years of service has a positive correlation with salary by itself, the two experience slopes (yrs.since.phd
+and yrs.service) almost cancel each other out due to the collinearity between them.
+
+Multicollinearity mainly makes it more challenging to interpret individual variables, but it does not violate
+the LINE assumptions. Thus, we keep all of our predictors in Model A, because centering yrs.since.phd keeps polynomial 
+collinearity low with phd.c$^2$ having a low VIF of 2.42. Most importantly, the VIF for sex is 1.04, which 
+essentially means that sex provides its own distinct information and does not inflate any standard errors.
+Therefore, keeping all predictors allows for a fair comparison to answer the research question.
+
 
 ### 5.4 Remedial Measures Taken
+
+Multiple remedial measures were taken:
+
+- **Transformation Step:** ln(salary) fixes the right skew and reduces the funnel shape that we saw initially. Verifying our new plots
+in Section 5.1 showed improvement, but did not completely eliminate unequal variance. 
+- **Polynomial Term:** Adding phd.c$^2$ to the model flattened a downward curve that was present after 30 years since PhD, and the partial F-test confirmed its significance (p-val = 0.009). The flatter LOESS curve in Section 5.1 shows support for linearity. 
+- **Centering Predictors:** Centering yrs.since.phd helped to reduce multicollinearity, as phd.c$^2$ has a VIF = 2.42 (from Section 5.3).
+- **Influential Points:** Model A was refit without the 20 cases flagged by Cook's distance. The statistical significance of the
+coefficient for sex did not change at the 5% level (p-val = 0.092 vs. p-val = 0.301). This was a temporary sanity 
+check (Section 5.2.4), so no observations were removed from the model (i.e. the number of observations is still n = 397).
+
+**Remaining Issues:**
+Full professors still show more variance than assistant professors, and tails in the Q-Q plot are slightly heavy. This is important
+to note because ordinary least squares (OLS) coefficients remain unbiased (Linearity in LINE holds), but the standard errors, tests and intervals may be unreliable.
+  
+In order to attempt to remedy this, we could implement Weighted Least Squares (WLS), with weights
+$w_i = \frac{1}{\sigma_i^2}$ for each rank (assistant, associate, and full professor).
+These weights would have to be estimated from the original OLS residuals (e.g. $w_i = \frac{1}{\hat{s}_i^2}$)
+as the true variances are unknown.
+This would neutralize our high variance (for full professors) and give more weight to our lower variance groups
+(assistant professors).
+After fitting WLS, we would have to check again that our weighted residuals (using $\sqrt{w_i}e_i$) satisfy the Brown-Forsythe test
+for the equal variance assumption (E in LINE).
+
+
