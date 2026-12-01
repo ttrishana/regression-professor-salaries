@@ -442,6 +442,9 @@ In this step, we will check the assumptions of our final model with the residual
 plots, looking for outlying and influential observations, multicollinearity
 and discuss the remedial measures taken.
 
+### Independence Assuption
+Each row represents one professor, and the analysis treats professors' observations as independent. However, the professors may work within the same department, which could create similarities in salaries. The dataset does not provide enough information to examine possible clustering, so independence cannot be fully verified and thus is treated as an assumption.
+
 ### 5.1 Residual Analysis
 Below, from left to right, is the residuals vs fitted and the Q-Q plot
 
