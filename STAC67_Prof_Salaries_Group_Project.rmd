@@ -4,8 +4,6 @@ output: html_document
 ---
 ### Question
 
-Old Q: "Are there significant differences in professors’ salaries between men and women after accounting for academic rank, experience (years since obtaining a PhD, years of service), and discipline (theoretical/applied)?"
-
 Is there an association between professors' sex and salary after accounting for academic rank, experience (years since obtaining a PhD and years of service), and discipline (theoretical/applied), considering the unequal representation of male and female professors in the dataset?
 
 ### Multilinear regression and its residuals
@@ -411,17 +409,17 @@ ggplot(d, aes(sample = r)) + stat_qq() + stat_qq_line(colour = "red") +
 **Linearity and constant variance:** The standardized residuals are centered
 around the zero across the range of fitted values, and the loess curve stays 
 close to zero except for a small downward bend at the far right. There are only
-a few observations here, this no strong evidence that the mean structure is misspecified.
+a few observations here, there is no strong evidence that the mean structure is misspecified.
 Overall, the linear form of the model looks adequate. The spread of residuals is not
 constant as it is noticeably larger for the higher fitted values compared to the lower and 
 almost all points +/- 2 are in the right half of the plot. This is a mild
 violation of constant variance and means that standard errors and p-values should be read with 
-some caution
+caution
 
 \n
 
 **Normality:** In the Q-Q plot, the points follow the line closely in the middle, with the tails
-deviating from it. The errors this have somewhat heavier tails than a normal
+deviating from it. The errors have somewhat heavier tails than a normal
 distribution, with a few large residuals. With 397 observations, these are mild problems
 as the estimates of the coefficients remain unbiased. 
 
@@ -491,9 +489,9 @@ With the `r length(flag)` flagged observations removed, the estimate for sex cha
 is unchanged. We do not find a significant difference between men's and women's salaries 
 after accounting for rank, experience and discipline. The influential points
 were making the estimated gap look larger. So, without them, it is closer to zero and even less significant.
-This suggests that our conclusion is not driver by unsual observations. In conclusion,
+This suggests that our conclusion is not driven by unusual observations. In conclusion,
 we keep all 397 observations  in the final model as there is no evidence that
-ay of them cause data errors.
+any of them cause data errors.
 
 ### 5.3 Multicollinearity
 
@@ -564,5 +562,73 @@ This would neutralize our high variance (for full professors) and give more weig
 (assistant professors).
 After fitting WLS, we would have to check again that our weighted residuals (using $\sqrt{w_i}e_i$) satisfy the Brown-Forsythe test
 for the equal variance assumption (E in LINE).
+
+
+# 6 Interpretation
+
+This section interprets the selected Model A after the model-fitting, selection, and validation steps. Since the response variable is log salary, exponentiating the fitted values gives the estimated conditional median salary rather than the mean salary. Therefore, the percentage differences below describe changes in estimated median salary, holding the other predictors constant.
+
+## 6.1 Final Model A coefficient estimates
+
+The table reports the coefficient estimates, conventional standard errors, p-values, and 95% confidence intervals. The second table converts the categorical coefficients and their confidence intervals into percentage salary differences.
+
+```{r final-coefficients, echo=FALSE, results='asis', message=FALSE}
+coef_tab <- as.data.frame(summary(final)$coefficients)
+coef_tab$term <- rownames(coef_tab)
+ci_tab <- as.data.frame(confint(final))
+coef_tab$lower <- ci_tab[, 1]
+coef_tab$upper <- ci_tab[, 2]
+rownames(coef_tab) <- NULL
+coef_tab <- coef_tab[, c("term", "Estimate", "Std. Error", "t value",
+                         "Pr(>|t|)")]
+knitr::kable(coef_tab, digits=4,
+             caption="Model A coefficient estimates and conventional 95% confidence intervals")
+
+categorical_terms <- c("sexFemale", "rankAssocProf", "rankProf", "disciplineB")
+pct_tab <- data.frame(
+  term = categorical_terms,
+  estimate_percent = 100 * (exp(coef(final)[categorical_terms]) - 1)
+)
+knitr::kable(pct_tab, digits=2,
+             caption="Adjusted percentage salary differences for categorical predictors")
+```
+
+
+## 6.2 Adjusted sex difference
+
+The coefficient for female professors compares female with male professors, holding academic rank, years since PhD, years of service, and discipline constant. The estimated percentage difference is `r round(100 * (exp(coef(final)["sexFemale"]) - 1), 1)`%. This means female professors are estimated to earn approximately `r abs(round(100 * (exp(coef(final)["sexFemale"]) - 1), 1))`% less than male professors with the same values of the other predictors.
+
+The conventional 95% confidence interval for this percentage difference is `r round(100 * (exp(confint(final)["sexFemale", 1]) - 1), 1)`% to `r round(100 * (exp(confint(final)["sexFemale", 2]) - 1), 1)`%. Since this interval includes zero, the conventional OLS test does not provide statistically significant evidence of a sex difference at the 5% level (p = `r signif(summary(final)$coefficients["sexFemale", 4], 3)`). This does not prove that male and female professors earn the same salary; it means the data do not provide sufficiently strong evidence of a difference using the conventional standard errors.
+
+## 6.3 Academic rank, discipline, and experience
+
+**Academic rank:** Compared with assistant professors, associate professors have estimated salaries `r round(100 * (exp(coef(final)["rankAssocProf"]) - 1), 1)`% higher, while full professors have estimated salaries `r round(100 * (exp(coef(final)["rankProf"]) - 1), 1)`% higher, after adjustment for the other predictors. The corresponding p-values are `r signif(summary(final)$coefficients["rankAssocProf", 4], 3)` and `r signif(summary(final)$coefficients["rankProf", 4], 3)`, respectively.
+
+**Discipline:** Professors in applied disciplines (B) have estimated salaries `r round(100 * (exp(coef(final)["disciplineB"]) - 1), 1)`% higher than professors in theoretical disciplines (A), holding the other predictors constant (p = `r signif(summary(final)$coefficients["disciplineB", 4], 3)`).
+
+**Years of service:** The estimated coefficient corresponds to approximately `r round(100 * (exp(coef(final)["serv.c"]) - 1), 2)`% change in salary per additional year of service, holding years since PhD and the other predictors constant (p = `r signif(summary(final)$coefficients["serv.c", 4], 3)`). Because years of service and years since PhD are strongly correlated, this is the association with service years after accounting for years since PhD, rather than the overall relationship between experience and salary.
+
+**Years since PhD:** The linear and quadratic terms must be interpreted together. The positive linear term and negative squared term indicate a concave relationship: salary is estimated to increase with years since PhD, but the increase becomes smaller as years since PhD rises. The two terms have p-values of `r signif(summary(final)$coefficients["phd.c", 4], 3)` and `r signif(summary(final)$coefficients["I(phd.c^2)", 4], 3)`, respectively. Therefore, the linear coefficient alone should not be interpreted as a constant percentage increase for every additional year.
+
+## 6.4 Answer to the research question
+
+The research question asked whether professors' sex is associated with salary after accounting for academic rank, years since PhD, years of service, and discipline. Model A estimates one adjusted sex difference across disciplines. The conventional OLS analysis does not find a statistically significant difference at the 5% level. However, the residual analysis suggests that the equal variance assumption may not be satisfied. Therefore, the evidence for an adjusted sex difference is not conclusive and should be interpreted cautiously.
+
+## 6.5 Limitations and considerations
+
+- **Unequal representation:** There are 39 female professors compared with 358 male professors. This imbalance limits the precision of the estimated sex difference and may reduce the ability to detect differences within rank and discipline groups.
+- **One gap for both disciplines:** Model A estimates one sex difference across theoretical and applied disciplines. The AIC/Cp candidate model with a sex-by-discipline interaction suggests that the estimated gap may differ between disciplines, but the difference between those gaps was not statistically significant (p = 0.15). The small number of women in some rank-by-discipline groups also limits the power to assess this possibility.
+- **No separate validation set:** Model selection and the final fit use all 397 professors. PRESS provides a leave-one-out prediction check, but a separate validation sample was not available.
+- **Unequal variance and normality:** The residual plots show that the residuals have a wider spread at higher fitted salary values, suggesting that the equal variance assumption may not be satisfied. The Q-Q plot also shows some departures from normality in the tails. These limitations mean that the conventional standard errors, confidence intervals, and p-values should be interpreted cautiously.
+- **Scope of the data:** The dataset represents professors from one US college in 2008–2009. The findings should not automatically be generalized to all universities or to current salaries.
+
+# 7 Conclusion
+
+Overall, academic rank and discipline are associated with professors' salaries, and the relationship between salary and years since PhD is nonlinear. After adjusting for these factors and years of service, Model A estimates that female professors earn less than male professors. However, the conventional OLS result is not statistically significant at the 5% level. In addition, the unequal residual variance means that the results should be interpreted cautiously. Therefore, this study does not provide sufficient evidence to conclude that male and female professors have different salaries, but it also does not establish that their salaries are equal. The results describe associations in this dataset and do not show that sex causes salary differences.
+
+
+/newpage
+
+# Appendix Section
 
 
