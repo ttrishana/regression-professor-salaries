@@ -275,21 +275,19 @@ both.aic$anova
 both.bic$anova
 ```
 
-Each table is the path of one search: backward (-) or forward (+), in order, with Resid. Dev the SSE of the model at each step.
+- **With the AIC, the searches disagree.** Backward elimination removes five interactions (serv.c $\times$ rank, sex $\times$ rank, sex $\times$ yrs.since.phd, rank $\times$ discipline and sex $\times$ yrs.service) and then serv.c itself, ending at AIC = -978.50 with phd.c, phd.c$^2$, sex, rank, discipline, sex $\times$ discipline and phd.c $\times$ rank. Forward selection and stepwise regression add only rank, discipline and phd.c$^2$, and stop at AIC = -977.35. Stepwise regression never removes a term on the way, so it ends where forward selection does. As in lecture, with correlated predictors the procedures can disagree.
+- **With the BIC, the three searches agree, and keep only rank, discipline and phd.c$^2$.** BIC charges ln 278 = 5.63 per parameter instead of 2, so it chooses a much smaller model.
 
-- **With the AIC, the three searches agree.** Backward elimination removes five interactions (serv.c × rank, sex × yrs.service, sex × rank, sex × yrs.since.phd and rank × discipline). Forward selection and stepwise regression build up the same model, and all three end at AIC = -1360.56 with phd.c, phd.c², serv.c, sex, rank, discipline, sex × discipline and phd.c × rank. Stepwise regression never removes a term on the way, so it ends where forward selection does.
-- **With the BIC, the three searches also agree, but keep only rank and discipline.** BIC charges ln 397 = 5.98 per parameter instead of 2, so it chooses a much smaller model.
-
-The BIC model cannot be used as it stands. It removes sex and both experience variables, but our question asks about sex *after accounting for* rank, both experience variables and discipline, so these five variables must stay in the model whatever the criteria say. The criteria rank models; they do not know the question. The AIC model keeps all five variables and every lower-order term, so it is one of our candidates.
+None of these models can be used as it stands. Our question asks about sex *after accounting for* rank, both experience variables and discipline, so these five variables must stay in the model whatever the criteria say. The criteria rank models; they do not know the question. The BIC and forward models remove sex and both experience variables, and the backward AIC model removes serv.c. The searches also keep phd.c$^2$ without phd.c, because step() treats the square as a separate term; we do not allow a square without its lower-order term, so we add phd.c back.
 
 So we keep the five variables of the question in every model and compare a few candidates built from the search paths:
 
-- **A**: the five variables and phd.c², which is model m2 of 3.3.
-- **B**: A plus phd.c × rank. This is where forward selection stands one step before it stops.
-- **C**: B plus sex × discipline. This is where all three AIC searches stop.
-- **D**: C plus rank × discipline. This is where backward elimination stands one step before it stops.
+- **A**: the five variables and phd.c$^2$, which is model m2 of 3.3. This is where the BIC searches and the forward and stepwise AIC searches end once the five variables are added back.
+- **B**: A plus phd.c $\times$ rank, one of the two interactions kept by backward elimination with the AIC.
+- **C**: B plus sex $\times$ discipline. This is where backward elimination with the AIC ends once serv.c is added back.
+- **D**: C plus rank $\times$ discipline, the remaining interaction with rank tested in 3.4.
 
-For comparison, we add the model without phd.c² and the full model of 3.6.
+For comparison, we add the model without phd.c$^2$ and the full model of 3.6.
 
 ### Criteria for the candidate models
 
@@ -329,16 +327,12 @@ for (fit in list(m.none, mA, mB, mC, mD, full)) {
 
 ## 4.2 Final model
 
-**Choice: Model A.** It is the model chosen by BIC and the simplest candidate, and the other criteria improve on it only slightly (PRESS 13.11 against 12.90, adjusted R² 0.525 against 0.533). It also answers the question with a single sex gap.
+**Choice: Model A**, log(salary) on phd.c, phd.c$^2$, serv.c, sex, rank and discipline. It is the simplest candidate, the best by BIC, and where the BIC, forward and stepwise searches end once the question's variables are added back. The other criteria improve on it only slightly (PRESS 8.25 against 8.36, adjusted R$^2$ 0.555 against 0.547), and following lecture we prefer the simpler model when candidates are nearly as good.
 
-- B, C and D add phd.c × rank, which lets salaries rise with experience at different rates in each rank. It improves the fit only slightly, and it is not needed to answer our question about the sex gap.
-- C and D also add sex × discipline, which would let the gap differ between theoretical and applied departments. This interaction was not significant in 3.4 (F = 1.73, p = 0.19), so we report one gap for both.
+- B, C and D add phd.c $\times$ rank (different experience slopes in each rank), which improves the fit only slightly and is not needed for the question about sex.
+- C and D also add sex $\times$ discipline, which was not significant in 3.4 (F = 1.75, p = 0.19), so we report one gap for both disciplines.
 
-Following lecture, we prefer the simpler model when the candidates are nearly as good.
-
-Model A answers the question best because it holds fixed every variable the question names (rank, both experience measures and discipline), uses log salary and a squared PhD term so its assumptions hold well enough for the sex test to be trusted, and is the simplest of the nearly equally good candidates. Its single sex coefficient is the gap between otherwise identical men and women, and we found no evidence that this gap differs across groups.
-
-Model A is exactly model m2 of 3.3, fitted on all 397 professors.
+Model A holds fixed every variable the question names, and its log response and squared PhD term make the assumptions hold well enough to trust the sex test. Its single sex coefficient is the gap between otherwise identical men and women. The choice is made on the training set, before the validation set is used.
 
 ```{r final, echo=FALSE, results = 'hide', message = FALSE}
 fA <- log(salary) ~ phd.c + I(phd.c^2) + serv.c + sex + rank + discipline
