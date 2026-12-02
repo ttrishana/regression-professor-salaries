@@ -10,68 +10,41 @@ STAC67 \quad · \quad December 2, 2026
 \end{center}
 \vspace{-1em}
 
-
 ### Question
 
 Is there an association between professors' sex and salary after accounting for academic rank, experience (years since obtaining a PhD and years of service), and discipline (theoretical/applied), considering the unequal representation of male and female professors in the dataset?
 
-### Data and Objective
+#### Relationship between Salary (USD) and The Predictors
+**Professor Gender:** Based on the statistic of salary difference based on sex, we can see that male professors have a higher average salary compared with female professors. Based on the standard deviation, we note that male professors have greater salary variability than female professors. An important note is that female professors only account for 9.8% of the total observations, while the remaining 90.2% are all male professors. This suggests that there is an difference in salary distributions between men and women (R^2 = 0.4547).
 
-The data are the 2008-2009 salaries (in US dollars) of 397 professors at one US college, with each professor's sex, rank (assistant, associate, full), discipline (A = theoretical, B = applied), years since PhD and years of service. A raw comparison by sex can be misleading because these factors also differ by sex, so we use multiple linear regression to test whether a gap between men and women remains once they are held fixed. A remaining gap would suggest a possible disparity worth investigating, while no remaining gap would suggest that rank, experience or discipline explain the raw difference.
+**Academic Rank:** Does salary differ between assistant, associate, and full professors?
+We find that full professors have considerably higher average salaries than assistant and associate professors, which shows that academic rank is an important predictor of professors’ salary. Notably, of the 266 full professors, 248 (93.2%) are male, while only 18 (6.8%) are female. Thus, the difference in academic rank distribution may help explain the initial salary gap between men and women. Therefore, we must carefully control for academic rank in regression
+
+**Years since obtaining a PhD:** Does salary increase with years since obtaining a PhD?
+We find that the correlation between salary and years since obtaining a PhD is ~0.42 suggesting a positive linear relationship which implies that professors with more years since PhD tend to have higher salaries. We will further analyze by creating a scatterplot of salary VS years since PhD.
+
+**Years of service:** Does salary increase with years of service/experience?
+We find that the correlation between salary and years of service is ~0.33 suggesting a positive relationship which implies that professors with more years of service tend to have higher salaries, however this relationship is weaker than the relation with years since PhD. We will further analyze by creating a scatterplot of salary VS years of service.
+Academic Discipline: Does salary differ between theoretical and applied departments?
+Based on this comparison, we can see that professors in applied departments have higher average salaries than those in theoretical departments, suggesting that discipline may be associated with salary and thus should be included as a predictor.
 
 
-### Multilinear regression and its residuals
-```{r pressure, echo=FALSE, out.width="50%", results = 'hide', message=FALSE, warning=FALSE}
-library(ggplot2)
-prof_data <- read.csv("professors_salaries.csv")
+### Potential Data Issues
 
-prof_data_regression <- lm(salary ~ sex + rank + discipline + yrs.since.phd + yrs.service, data = prof_data)
-summary(prof_data_regression)
+#### Unequal group size
+The large differences within the group sizes may be affected due to significant differences between male and female professors. Out of the 397 total professors, there are 358 males and 39 females. Since there are significantly less female professors, the salary comparison can be less precise.
 
-# Graph Portion 
-res <- data.frame(Y_hat = fitted(prof_data_regression), e = resid(prof_data_regression))
-ggplot(res, aes(Y_hat, e)) +
-  geom_point(size = 0.9) +
-  geom_smooth(method = "lm") +
-  geom_smooth(method = "loess", se = FALSE, colour = "orange")
+#### Multicollinearity
+Multicollinearity may also have a role since some professors have higher years since they obtained a PhD and higher years of service. Those two predictors may create multicollinearity since both predictors give similar information about professors’ experience (correlation of 0.91 = strong positive linear relationship).
 
-# Residuals
-
-e <- resid(prof_data_regression); Y_hat <- fitted(prof_data_regression)
-res <- data.frame(Y_hat = Y_hat, e = e)
-
-ggplot(res, aes(sample = e)) +
-  stat_qq(size = 1, colour = "grey30") +
-  stat_qq_line(colour = "orange") +
-  labs(x = "Normal quantile", y = "Residual") +
-  theme_minimal()
-```
-
-### Analysis of the Data
-From our first model, we can see that men earn an estimated \$4,800 more than women with other factors held constant, but the difference is not statistically significant (t = 1.24, p = 0.22). After accounting for rank, experience and discipline, the data show no significant salary difference between men and women. However, the standard error is \$3,859 which is nearly as large as the estimate, so the gap is estimated imprecisely, and a real difference cannot be ruled out.
-
-As for the residual analysis, there are some concerns. The residuals vs fitted plot shows no clear curvature, so Linearity (L) holds. According to our plots the spread looks like it grows from about $\pm$\$15,000 for assistant professors to $\pm$\$50,000 for full professors, so constant variance (E) is in doubt. The normal QQ plot follows the line in the centre, but its upper tail has a right skew, and the largest residual is about \$100,000. Since the residuals are right-skewed, normality (N) is also in doubt. 
-
-#### Relationship between salary (USD) and the predictors
-
-**Sex:** Male professors earn more on average than female professors, and their salaries vary more.
-
-**Academic rank:** Full professors earn considerably more on average than assistant and associate professors, so rank is a key predictor. Of the 266 full professors, 248 (93.2%) are men, so differences in rank may explain much of the raw gap between men and women, and rank must be controlled for.
-
-**Experience:** Salary is positively correlated with both years since PhD (r = 0.42) and years of service (r = 0.33): professors with more experience tend to earn more, more weakly so for years of service.
-
-**Discipline:** Professors in applied departments earn more on average than those in theoretical departments, so discipline is included as a predictor.
-
-### Potential data issues
-
-**Unequal group sizes:** There are only 39 women (9.8%) against 358 men, so any estimate involving sex is less precise.
-
-**Multicollinearity:** Years since PhD and years of service both measure experience and are strongly correlated (r = 0.91). We examine this in 3.5 and 5.3.
-
-**Potential outliers:** Three salaries are unusually high (\$204,000, \$205,500 and \$231,545). We check whether they influence the fit in 5.2.
+#### Potential outliers
+This may affect the overall regression results due to unusually high or low salaries. Within the 397 salaries, we found three unusually high salaries, $204,000, $205,500 and $231,545, so we need to investigate whether these observations would influence the final regression.
 
 #### Unusual observations 
 We observe considerable variability, as the data points are widely spread around the regression line. We also observe a trumpet-shaped pattern (trend), suggesting that the variance of the residuals may not be constant.
+
+
+# Setup
 
 ```{r data, echo=FALSE, results = 'hide', message = FALSE, warning = FALSE}
 library(ggplot2)
@@ -176,7 +149,8 @@ So, we adopt log(salary). It corrects the skew and makes the residuals roughly s
 
 ## 3.3 Polynomial terms
 
-```{r curvature-plots, out.width="50%", echo=FALSE, results = 'hide', message = FALSE, fig.height=3, fig.width=4.5}
+Refer to Figure 2 for the plot.
+```{r curvature-plots, out.width="50%", echo=FALSE, results = 'hide', message = FALSE, fig.height=3, fig.width=4.5, include=FALSE}
 d1 <- data.frame(phd = sal$yrs.since.phd, serv = sal$yrs.service, resid = resid(m1))
 ggplot(d1, aes(x = phd, y = resid)) +
   geom_point() +
@@ -422,7 +396,9 @@ slightly heavy tails seen in the Q-Q plot.
 
 #### 5.2.2 High leverage (unusual predictors)
 
-```{r, out.width="60%", fig.align="center", echo = FALSE, fig.height=2.7}
+Refer to Figure 3 on the appendix.
+
+```{r, out.width="60%", fig.align="center", echo = FALSE, fig.height=2.7, include=FALSE}
 h_cut <- 2 * p / n
 ggplot(d, aes(obs, h)) + geom_point(size = 0.9) +
   geom_hline(yintercept = h_cut, colour = "red", linetype = "dashed") +
@@ -438,7 +414,9 @@ it has potential to. Thus we must assess the influence next.
 
 #### 5.2.3 Influential observations: Cook's distance
 
-```{r, out.width="60%", fig.align="center", echo = FALSE, fig.height=2.7}
+Refer to Figure 4 on the appendix.
+
+```{r, out.width="60%", fig.align="center", echo = FALSE, fig.height=2.7, include=FALSE}
 ggplot(d, aes(obs, cook)) + geom_col() +
   geom_hline(yintercept = 4 / n, colour = "red", linetype = "dashed") +
   labs(x = "Observation", y = "Cook's distance") + theme_bw()
@@ -480,7 +458,6 @@ library(car)
 vif(mA)
 ```
 
-
 Multicollinearity occurs when predictors have a strong correlation with each other. This makes it
 difficult to assess the individual effect of each predictor, as it makes the estimates unstable.
 What allows us to check for multicollinearity is the variance inflation factor (VIF) for each
@@ -517,7 +494,6 @@ collinearity low with phd.c$^2$ having a low VIF of 2.42. Most importantly, the 
 essentially means that sex provides its own distinct information and does not inflate any standard errors.
 Therefore, keeping all predictors allows for a fair comparison to answer the research question.
 
-
 ### 5.4 Remedial Measures Taken
 
 Multiple remedial measures were taken:
@@ -542,7 +518,6 @@ This would neutralize our high variance (for full professors) and give more weig
 (assistant professors).
 After fitting WLS, we would have to check again that our weighted residuals (using $\sqrt{w_i}e_i$) satisfy the Brown-Forsythe test
 for the equal variance assumption (E in LINE).
-
 
 # 6 Interpretation
 
@@ -590,11 +565,7 @@ The conventional 95% confidence interval for this percentage difference is `r ro
 
 **Years since PhD:** The linear and quadratic terms must be interpreted together. The positive linear term and negative squared term indicate a concave relationship: salary is estimated to increase with years since PhD, but the increase becomes smaller as years since PhD rises. The two terms have p-values of `r signif(summary(final)$coefficients["phd.c", 4], 3)` and `r signif(summary(final)$coefficients["I(phd.c^2)", 4], 3)`, respectively. Therefore, the linear coefficient alone should not be interpreted as a constant percentage increase for every additional year.
 
-## 6.4 Answer to the research question
-
-The research question asked whether professors' sex is associated with salary after accounting for academic rank, years since PhD, years of service, and discipline. Model A estimates one adjusted sex difference across disciplines. The conventional OLS analysis does not find a statistically significant difference at the 5% level. However, the residual analysis suggests that the equal variance assumption may not be satisfied. Therefore, the evidence for an adjusted sex difference is not conclusive and should be interpreted cautiously.
-
-## 6.5 Limitations and considerations
+## 6.4 Limitations and considerations
 
 - **Unequal representation:** There are 39 female professors compared with 358 male professors. This imbalance limits the precision of the estimated sex difference and may reduce the ability to detect differences within rank and discipline groups.
 - **One gap for both disciplines:** Model A estimates one sex difference across theoretical and applied disciplines. The AIC/Cp candidate model with a sex-by-discipline interaction suggests that the estimated gap may differ between disciplines, but the difference between those gaps was not statistically significant (p = 0.15). The small number of women in some rank-by-discipline groups also limits the power to assess this possibility.
@@ -606,13 +577,11 @@ The research question asked whether professors' sex is associated with salary af
 
 Overall, academic rank and discipline are associated with professors' salaries, and the relationship between salary and years since PhD is nonlinear. After adjusting for these factors and years of service, Model A estimates that female professors earn less than male professors. However, the conventional OLS result is not statistically significant at the 5% level. In addition, the unequal residual variance means that the results should be interpreted cautiously. Therefore, this study does not provide sufficient evidence to conclude that male and female professors have different salaries, but it also does not establish that their salaries are equal. The results describe associations in this dataset and do not show that sex causes salary differences.
 
-
 \newpage
 
 # Appendix Section
 
-
-### Figure 1: Inital Model (m0) Diagnostics (Section 3.2)
+### Figure 1: Initial Model (m0) Diagnostics (Section 3.2)
 ```{r m0-diagnostics, echo=FALSE, results = 'hide', message = FALSE, out.width="50%", fig.width=5}
 # draw the standard residual plots and run the Shapiro test
 library(ggplot2)
@@ -631,5 +600,35 @@ ggplot(d0, aes(sample = resid)) +
 shapiro.test(resid(m0))
 ```
 
+### Figure 2:       (Section 3.3)
+
+```{r curvature-plots-append, fig.height = 4, echo=FALSE, results = 'hide', message = FALSE, fig.height=2.5, fig.width=6.5, fig.align="center"}
+d1 <- data.frame(phd = sal$yrs.since.phd, serv = sal$yrs.service, resid = resid(m1))
+ggplot(d1, aes(x = phd, y = resid)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE, colour = "red") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(title = "Residuals of the log model vs years since PhD", x = "Years since PhD", y = "Residual (log salary)")
+ggplot(d1, aes(x = serv, y = resid)) +
+  geom_point() +
+  geom_smooth(method = "loess", se = FALSE, colour = "red") +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(title = "Residuals of the log model vs years of service", x = "Years of service", y = "Residual (log salary)")
+```
+
+### Figure 3: (Section 5.2.2)
+```{r leverage-plot-append, out.width="60%", fig.align="center", echo = FALSE, fig.height=2.7}
+h_cut <- 2 * p / n
+ggplot(d, aes(obs, h)) + geom_point(size = 0.9) +
+  geom_hline(yintercept = h_cut, colour = "red", linetype = "dashed") +
+  labs(x = "Observation", y = "Leverage") + theme_bw()
+```
+
+### Figure 4: (Section 5.2.3)
+```{r Cooks-distance-appended-plot, out.width="60%", fig.align="center", echo = FALSE, fig.height=2.7}
+ggplot(d, aes(obs, cook)) + geom_col() +
+  geom_hline(yintercept = 4 / n, colour = "red", linetype = "dashed") +
+  labs(x = "Observation", y = "Cook's distance") + theme_bw()
+```
 
 
