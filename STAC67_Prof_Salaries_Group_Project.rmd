@@ -1,5 +1,5 @@
 ---
-title: "STAC67 Project: Models and Methods for Professors' Salary"
+title: "STAC67 Project: Professors' Salary"
 output: html_document
 fontsize: 10pt
 ---
@@ -313,10 +313,6 @@ summary(final)
 p <- length(coef(final))
 ```
 
-### Limitations/Considerations
-
-- **One gap for both disciplines.** The model preferred by AIC and Cp (C) suggests that the gap may be larger in theoretical departments (-9.3%, p = 0.031) than in applied ones (-1.0%). The difference between the two is not significant (p = 0.15), but with only 4–10 women in each rank × discipline group, these data have little power to show it.
-- **No separate validation set.** For consistency with the rest of the report, model selection and the final fit both use all 397 professors. The chosen model was picked because it fits these data well, so its R² and p-values are somewhat optimistic, and how well it predicts new professors has not been checked on data kept aside, for instance with a training/validation split and the MSPE. PRESS, which predicts each professor from a fit that leaves that professor out, gives a partial check.
 
 ## 5. Validation
 In this step, we will check the assumptions of our final model with the residual
