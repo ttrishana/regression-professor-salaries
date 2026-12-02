@@ -447,10 +447,7 @@ vif(mA)
 ```
 
 
-Multicollinearity occurs when predictors have a strong correlation with each other. This makes it
-difficult to assess the individual effect of each predictor, as it makes the estimates unstable.
-What allows us to check for multicollinearity is the variance inflation factor (VIF) for each
-individual variable in Model A.
+We will check multicollinearity with variance inflation factors (GVIF) for Model A.
 
 | Predictor | GVIF | Df | $\text{GVIF}^{1/(2 \cdot \text{Df})}$ |
 | :--- | :---: | :---: | ---: |
@@ -461,11 +458,8 @@ individual variable in Model A.
 | rank | 4.33 | 2 | 1.44 |
 | discipline | 1.06 | 1 | 1.03 |
 
-Note on GVIF: GVIF is the VIF exactly when the degrees of freedom (Df) is equal to 1.
-All of our predictors have a Df = 1, except for rank, which has a Df = 2. This is because rank
-has three categories: assistant professor, associate professor, and full professor (3 - 1 = 2).
-If we square 1.44, we roughly get a value of 2.08, so rank's VIF is still within reason. 
-A VIF above 10 is when multicollinearity becomes a serious issue or when the mean VIF is well above 1.
+For rank (Df = 2) the GVIF is adjusted as GVIF^(1/(2·Df)) = 1.44, which is compared with √10 ≈ 3.16
+(the equivalent of a VIF of 10). All other predictors have Df = 1, so their GVIF equals the VIF
 
 In our data, the years since obtaining a PhD and years of service have a strong correlation ($r = 0.91$).
 However, in the model chosen (Model A), both predictors stay under a VIF of 10 (8.59 and 6.13 respectively).
@@ -519,24 +513,30 @@ This section interprets the selected Model A after the model-fitting, selection,
 The table reports the coefficient estimates, conventional standard errors, p-values, and 95% confidence intervals. The second table converts the categorical coefficients and their confidence intervals into percentage salary differences.
 
 ```{r final-coefficients, echo=FALSE, results='asis', message=FALSE}
-coef_tab <- as.data.frame(summary(final)$coefficients)
-coef_tab$term <- rownames(coef_tab)
-ci_tab <- as.data.frame(confint(final))
-coef_tab$lower <- ci_tab[, 1]
-coef_tab$upper <- ci_tab[, 2]
-rownames(coef_tab) <- NULL
-coef_tab <- coef_tab[, c("term", "Estimate", "Std. Error", "t value",
-                         "Pr(>|t|)")]
-knitr::kable(coef_tab, digits=4,
-             caption="Model A coefficient estimates and conventional 95% confidence intervals")
+cf  <- summary(final)$coefficients
+ci  <- confint(final)
+pct_terms <- c("serv.c", "sexFemale", "rankAssocProf", "rankProf", "disciplineB")
 
-categorical_terms <- c("sexFemale", "rankAssocProf", "rankProf", "disciplineB")
-pct_tab <- data.frame(
-  term = categorical_terms,
-  estimate_percent = 100 * (exp(coef(final)[categorical_terms]) - 1)
+coef_tab <- data.frame(
+  Term     = rownames(cf),
+  Estimate = cf[, "Estimate"],
+  SE       = cf[, "Std. Error"],
+  p        = ifelse(cf[, "Pr(>|t|)"] < 0.001, "< 0.001",
+                    formatC(cf[, "Pr(>|t|)"], digits = 3, format = "f")),
+  Percent  = ""
 )
-knitr::kable(pct_tab, digits=2,
-             caption="Adjusted percentage salary differences for categorical predictors")
+
+# percentage difference (and 95% CI) for the terms where it makes sense
+pct  <- 100 * (exp(cf[pct_terms, "Estimate"]) - 1)
+lo   <- 100 * (exp(ci[pct_terms, 1]) - 1)
+hi   <- 100 * (exp(ci[pct_terms, 2]) - 1)
+coef_tab$Percent[match(pct_terms, rownames(cf))] <-
+  sprintf("%.1f%% (%.1f, %.1f)", pct, lo, hi)
+
+knitr::kable(coef_tab, digits = 4, row.names = FALSE,
+             col.names = c("Term", "Estimate", "Std. Error", "p-value",
+                           "% difference (95% CI)"),
+             caption = "Model A coefficients and adjusted percentage salary differences")
 ```
 
 
@@ -544,17 +544,18 @@ knitr::kable(pct_tab, digits=2,
 
 The coefficient for female professors compares female with male professors, holding academic rank, years since PhD, years of service, and discipline constant. The estimated percentage difference is `r round(100 * (exp(coef(final)["sexFemale"]) - 1), 1)`%. This means female professors are estimated to earn approximately `r abs(round(100 * (exp(coef(final)["sexFemale"]) - 1), 1))`% less than male professors with the same values of the other predictors.
 
-The conventional 95% confidence interval for this percentage difference is `r round(100 * (exp(confint(final)["sexFemale", 1]) - 1), 1)`% to `r round(100 * (exp(confint(final)["sexFemale", 2]) - 1), 1)`%. Since this interval includes zero, the conventional OLS test does not provide statistically significant evidence of a sex difference at the 5% level (p = `r signif(summary(final)$coefficients["sexFemale", 4], 3)`). This does not prove that male and female professors earn the same salary; it means the data do not provide sufficiently strong evidence of a difference using the conventional standard errors.
+The conventional 95% confidence interval for this percentage difference is `r round(100 * (exp(confint(final)["sexFemale", 1]) - 1), 1)`% to `r round(100 * (exp(confint(final)["sexFemale", 2]) - 1), 1)`%. Since this interval includes zero, the conventional OLS test does not provide statistically significant evidence of a sex difference at the 5% level (p = `r signif(summary(final)$coefficients["sexFemale", 4], 3)`). This means the data do not provide sufficiently strong evidence of a difference using the conventional standard errors.
 
 ## 6.3 Academic rank, discipline, and experience
 
-**Academic rank:** Compared with assistant professors, associate professors have estimated salaries `r round(100 * (exp(coef(final)["rankAssocProf"]) - 1), 1)`% higher, while full professors have estimated salaries `r round(100 * (exp(coef(final)["rankProf"]) - 1), 1)`% higher, after adjustment for the other predictors. The corresponding p-values are `r signif(summary(final)$coefficients["rankAssocProf", 4], 3)` and `r signif(summary(final)$coefficients["rankProf", 4], 3)`, respectively.
+**Academic rank:** Compared with assistant professors, associate professors have estimated salaries `r round(100 * (exp(coef(final)["rankAssocProf"]) - 1), 1)`% higher, while full professors have estimated salaries `r round(100 * (exp(coef(final)["rankProf"]) - 1), 1)`% higher,(p-values are `r signif(summary(final)$coefficients["rankAssocProf", 4], 3)` and `r signif(summary(final)$coefficients["rankProf", 4], 3)`)
 
 **Discipline:** Professors in applied disciplines (B) have estimated salaries `r round(100 * (exp(coef(final)["disciplineB"]) - 1), 1)`% higher than professors in theoretical disciplines (A), holding the other predictors constant (p = `r signif(summary(final)$coefficients["disciplineB", 4], 3)`).
 
-**Years of service:** The estimated coefficient corresponds to approximately `r round(100 * (exp(coef(final)["serv.c"]) - 1), 2)`% change in salary per additional year of service, holding years since PhD and the other predictors constant (p = `r signif(summary(final)$coefficients["serv.c", 4], 3)`). Because years of service and years since PhD are strongly correlated, this is the association with service years after accounting for years since PhD, rather than the overall relationship between experience and salary.
+**Years since PhD:** Salary rises with experience but at a decreasing rate, so two terms must be read together.
 
-**Years since PhD:** The linear and quadratic terms must be interpreted together. The positive linear term and negative squared term indicate a concave relationship: salary is estimated to increase with years since PhD, but the increase becomes smaller as years since PhD rises. The two terms have p-values of `r signif(summary(final)$coefficients["phd.c", 4], 3)` and `r signif(summary(final)$coefficients["I(phd.c^2)", 4], 3)`, respectively. Therefore, the linear coefficient alone should not be interpreted as a constant percentage increase for every additional year.
+**Years of service:** About -0.31% pr extra year (p = 0.073), after account for years since PhD. This is not the 
+overall effect of experience since the two are strongly correlated.
 
 ## 6.4 Answer to the research question
 
