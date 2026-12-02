@@ -144,7 +144,7 @@ So, we adopt log(salary). It corrects the skew and makes the residuals roughly s
 
 ## 3.3 Polynomial terms
 
-```{r curvature-plots, fig.height = 4, echo=FALSE, results = 'hide', message = FALSE, fig.height=2.5, fig.width=6.5, fig.align="center"}
+```{r curvature-plots, out.width="50%", echo=FALSE, results = 'hide', message = FALSE, fig.height=3, fig.width=4.5}
 d1 <- data.frame(phd = sal$yrs.since.phd, serv = sal$yrs.service, resid = resid(m1))
 ggplot(d1, aes(x = phd, y = resid)) +
   geom_point() +
