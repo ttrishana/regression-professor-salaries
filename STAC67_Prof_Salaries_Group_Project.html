@@ -884,11 +884,8 @@ of them cause data errors.</p>
 </div>
 <div id="multicollinearity-1" class="section level3">
 <h3>5.3 Multicollinearity</h3>
-<p>Multicollinearity occurs when predictors have a strong correlation
-with each other. This makes it difficult to assess the individual effect
-of each predictor, as it makes the estimates unstable. What allows us to
-check for multicollinearity is the variance inflation factor (VIF) for
-each individual variable in Model A.</p>
+<p>We will check multicollinearity with variance inflation factors
+(GVIF) for Model A.</p>
 <table>
 <thead>
 <tr class="header">
@@ -938,13 +935,9 @@ each individual variable in Model A.</p>
 </tr>
 </tbody>
 </table>
-<p>Note on GVIF: GVIF is the VIF exactly when the degrees of freedom
-(Df) is equal to 1. All of our predictors have a Df = 1, except for
-rank, which has a Df = 2. This is because rank has three categories:
-assistant professor, associate professor, and full professor (3 - 1 =
-2). If we square 1.44, we roughly get a value of 2.08, so rank’s VIF is
-still within reason. A VIF above 10 is when multicollinearity becomes a
-serious issue or when the mean VIF is well above 1.</p>
+<p>For rank (Df = 2) the GVIF is adjusted as GVIF^(1/(2·Df)) = 1.44,
+which is compared with √10 ≈ 3.16 (the equivalent of a VIF of 10). All
+other predictors have Df = 1, so their GVIF equals the VIF</p>
 <p>In our data, the years since obtaining a PhD and years of service
 have a strong correlation (<span class="math inline">\(r =
 0.91\)</span>). However, in the model chosen (Model A), both predictors
@@ -1022,15 +1015,15 @@ errors, p-values, and 95% confidence intervals. The second table
 converts the categorical coefficients and their confidence intervals
 into percentage salary differences.</p>
 <table>
-<caption>Model A coefficient estimates and conventional 95% confidence
-intervals</caption>
+<caption>Model A coefficients and adjusted percentage salary
+differences</caption>
 <thead>
 <tr class="header">
-<th align="left">term</th>
+<th align="left">Term</th>
 <th align="right">Estimate</th>
 <th align="right">Std. Error</th>
-<th align="right">t value</th>
-<th align="right">Pr(&gt;|t|)</th>
+<th align="left">p-value</th>
+<th align="left">% difference (95% CI)</th>
 </tr>
 </thead>
 <tbody>
@@ -1038,90 +1031,57 @@ intervals</caption>
 <td align="left">(Intercept)</td>
 <td align="right">11.3214</td>
 <td align="right">0.0501</td>
-<td align="right">225.8803</td>
-<td align="right">0.0000</td>
+<td align="left">&lt; 0.001</td>
+<td align="left"></td>
 </tr>
 <tr class="even">
 <td align="left">phd.c</td>
 <td align="right">0.0052</td>
 <td align="right">0.0020</td>
-<td align="right">2.5359</td>
-<td align="right">0.0116</td>
+<td align="left">0.012</td>
+<td align="left"></td>
 </tr>
 <tr class="odd">
 <td align="left">I(phd.c^2)</td>
 <td align="right">-0.0002</td>
 <td align="right">0.0001</td>
-<td align="right">-2.6381</td>
-<td align="right">0.0087</td>
+<td align="left">0.009</td>
+<td align="left"></td>
 </tr>
 <tr class="even">
 <td align="left">serv.c</td>
 <td align="right">-0.0031</td>
 <td align="right">0.0017</td>
-<td align="right">-1.7979</td>
-<td align="right">0.0730</td>
+<td align="left">0.073</td>
+<td align="left">-0.3% (-0.6, 0.0)</td>
 </tr>
 <tr class="odd">
 <td align="left">sexFemale</td>
 <td align="right">-0.0520</td>
 <td align="right">0.0308</td>
-<td align="right">-1.6891</td>
-<td align="right">0.0920</td>
+<td align="left">0.092</td>
+<td align="left">-5.1% (-10.6, 0.9)</td>
 </tr>
 <tr class="even">
 <td align="left">rankAssocProf</td>
 <td align="right">0.0927</td>
 <td align="right">0.0403</td>
-<td align="right">2.3013</td>
-<td align="right">0.0219</td>
+<td align="left">0.022</td>
+<td align="left">9.7% (1.4, 18.8)</td>
 </tr>
 <tr class="odd">
 <td align="left">rankProf</td>
 <td align="right">0.3541</td>
 <td align="right">0.0494</td>
-<td align="right">7.1648</td>
-<td align="right">0.0000</td>
+<td align="left">&lt; 0.001</td>
+<td align="left">42.5% (29.3, 57.0)</td>
 </tr>
 <tr class="even">
 <td align="left">disciplineB</td>
 <td align="right">0.1332</td>
 <td align="right">0.0187</td>
-<td align="right">7.1409</td>
-<td align="right">0.0000</td>
-</tr>
-</tbody>
-</table>
-<table>
-<caption>Adjusted percentage salary differences for categorical
-predictors</caption>
-<thead>
-<tr class="header">
-<th align="left"></th>
-<th align="left">term</th>
-<th align="right">estimate_percent</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="left">sexFemale</td>
-<td align="left">sexFemale</td>
-<td align="right">-5.07</td>
-</tr>
-<tr class="even">
-<td align="left">rankAssocProf</td>
-<td align="left">rankAssocProf</td>
-<td align="right">9.72</td>
-</tr>
-<tr class="odd">
-<td align="left">rankProf</td>
-<td align="left">rankProf</td>
-<td align="right">42.49</td>
-</tr>
-<tr class="even">
-<td align="left">disciplineB</td>
-<td align="left">disciplineB</td>
-<td align="right">14.25</td>
+<td align="left">&lt; 0.001</td>
+<td align="left">14.2% (10.1, 18.5)</td>
 </tr>
 </tbody>
 </table>
@@ -1137,8 +1097,7 @@ predictors.</p>
 <p>The conventional 95% confidence interval for this percentage
 difference is -10.6% to 0.9%. Since this interval includes zero, the
 conventional OLS test does not provide statistically significant
-evidence of a sex difference at the 5% level (p = 0.092). This does not
-prove that male and female professors earn the same salary; it means the
+evidence of a sex difference at the 5% level (p = 0.092). This means the
 data do not provide sufficiently strong evidence of a difference using
 the conventional standard errors.</p>
 </div>
@@ -1146,28 +1105,17 @@ the conventional standard errors.</p>
 <h2>6.3 Academic rank, discipline, and experience</h2>
 <p><strong>Academic rank:</strong> Compared with assistant professors,
 associate professors have estimated salaries 9.7% higher, while full
-professors have estimated salaries 42.5% higher, after adjustment for
-the other predictors. The corresponding p-values are 0.0219 and
-3.93^{-12}, respectively.</p>
+professors have estimated salaries 42.5% higher,(p-values are 0.0219 and
+3.93^{-12})</p>
 <p><strong>Discipline:</strong> Professors in applied disciplines (B)
 have estimated salaries 14.2% higher than professors in theoretical
 disciplines (A), holding the other predictors constant (p =
 4.59^{-12}).</p>
-<p><strong>Years of service:</strong> The estimated coefficient
-corresponds to approximately -0.31% change in salary per additional year
-of service, holding years since PhD and the other predictors constant (p
-= 0.073). Because years of service and years since PhD are strongly
-correlated, this is the association with service years after accounting
-for years since PhD, rather than the overall relationship between
-experience and salary.</p>
-<p><strong>Years since PhD:</strong> The linear and quadratic terms must
-be interpreted together. The positive linear term and negative squared
-term indicate a concave relationship: salary is estimated to increase
-with years since PhD, but the increase becomes smaller as years since
-PhD rises. The two terms have p-values of 0.0116 and 0.00867,
-respectively. Therefore, the linear coefficient alone should not be
-interpreted as a constant percentage increase for every additional
-year.</p>
+<p><strong>Years since PhD:</strong> Salary rises with experience but at
+a decreasing rate, so two terms must be read together.</p>
+<p><strong>Years of service:</strong> About -0.31% pr extra year (p =
+0.073), after account for years since PhD. This is not the overall
+effect of experience since the two are strongly correlated.</p>
 </div>
 <div id="answer-to-the-research-question" class="section level2">
 <h2>6.4 Answer to the research question</h2>
