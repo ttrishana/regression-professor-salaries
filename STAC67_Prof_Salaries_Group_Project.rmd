@@ -1,43 +1,77 @@
 ---
-title: "STAC67 Project: Professors' Salary"
-output: html_document
-fontsize: 10pt
+output: pdf_document
+geometry: margin=1in
 ---
+
+\begin{center}
+{\Large\bfseries Multiple Regression on Professor's Salaries}\\[4pt]
+Zoe Liu, Trishana Rammohan, Andrew Park, Tasfiah Siara\\
+STAC67 \quad · \quad December 2, 2026
+\end{center}
+\vspace{-1em}
+
+
 ### Question
 
 Is there an association between professors' sex and salary after accounting for academic rank, experience (years since obtaining a PhD and years of service), and discipline (theoretical/applied), considering the unequal representation of male and female professors in the dataset?
 
-#### Relationship between Salary (USD) and The Predictors
-**Professor Gender:** Based on the statistic of salary difference based on sex, we can see that male professors have a higher average salary compared with female professors. Based on the standard deviation, we note that male professors have greater salary variability than female professors. An important note is that female professors only account for 9.8% of the total observations, while the remaining 90.2% are all male professors. This suggests that there is an difference in salary distributions between men and women (R^2 = 0.4547).
+### Data and Objective
 
-**Academic Rank:** Does salary differ between assistant, associate, and full professors?
-We find that full professors have considerably higher average salaries than assistant and associate professors, which shows that academic rank is an important predictor of professors’ salary. Notably, of the 266 full professors, 248 (93.2%) are male, while only 18 (6.8%) are female. Thus, the difference in academic rank distribution may help explain the initial salary gap between men and women. Therefore, we must carefully control for academic rank in regression
-
-**Years since obtaining a PhD:** Does salary increase with years since obtaining a PhD?
-We find that the correlation between salary and years since obtaining a PhD is ~0.42 suggesting a positive linear relationship which implies that professors with more years since PhD tend to have higher salaries. We will further analyze by creating a scatterplot of salary VS years since PhD.
-
-**Years of service:** Does salary increase with years of service/experience?
-We find that the correlation between salary and years of service is ~0.33 suggesting a positive relationship which implies that professors with more years of service tend to have higher salaries, however this relationship is weaker than the relation with years since PhD. We will further analyze by creating a scatterplot of salary VS years of service.
-Academic Discipline: Does salary differ between theoretical and applied departments?
-Based on this comparison, we can see that professors in applied departments have higher average salaries than those in theoretical departments, suggesting that discipline may be associated with salary and thus should be included as a predictor.
+The data are the 2008-2009 salaries (in US dollars) of 397 professors at one US college, with each professor's sex, rank (assistant, associate, full), discipline (A = theoretical, B = applied), years since PhD and years of service. A raw comparison by sex can be misleading because these factors also differ by sex, so we use multiple linear regression to test whether a gap between men and women remains once they are held fixed. A remaining gap would suggest a possible disparity worth investigating, while no remaining gap would suggest that rank, experience or discipline explain the raw difference.
 
 
-### Potential Data Issues
+### Multilinear regression and its residuals
+```{r pressure, echo=FALSE, out.width="50%", results = 'hide', message=FALSE, warning=FALSE}
+library(ggplot2)
+prof_data <- read.csv("professors_salaries.csv")
 
-#### Unequal group size
-The large differences within the group sizes may be affected due to significant differences between male and female professors. Out of the 397 total professors, there are 358 males and 39 females. Since there are significantly less female professors, the salary comparison can be less precise.
+prof_data_regression <- lm(salary ~ sex + rank + discipline + yrs.since.phd + yrs.service, data = prof_data)
+summary(prof_data_regression)
 
-#### Multicollinearity
-Multicollinearity may also have a role since some professors have higher years since they obtained a PhD and higher years of service. Those two predictors may create multicollinearity since both predictors give similar information about professors’ experience (correlation of 0.91 = strong positive linear relationship).
+# Graph Portion 
+res <- data.frame(Y_hat = fitted(prof_data_regression), e = resid(prof_data_regression))
+ggplot(res, aes(Y_hat, e)) +
+  geom_point(size = 0.9) +
+  geom_smooth(method = "lm") +
+  geom_smooth(method = "loess", se = FALSE, colour = "orange")
 
-#### Potential outliers
-This may affect the overall regression results due to unusually high or low salaries. Within the 397 salaries, we found three unusually high salaries, $204,000, $205,500 and $231,545, so we need to investigate whether these observations would influence the final regression.
+# Residuals
+
+e <- resid(prof_data_regression); Y_hat <- fitted(prof_data_regression)
+res <- data.frame(Y_hat = Y_hat, e = e)
+
+ggplot(res, aes(sample = e)) +
+  stat_qq(size = 1, colour = "grey30") +
+  stat_qq_line(colour = "orange") +
+  labs(x = "Normal quantile", y = "Residual") +
+  theme_minimal()
+```
+
+### Analysis of the Data
+From our first model, we can see that men earn an estimated \$4,800 more than women with other factors held constant, but the difference is not statistically significant (t = 1.24, p = 0.22). After accounting for rank, experience and discipline, the data show no significant salary difference between men and women. However, the standard error is \$3,859 which is nearly as large as the estimate, so the gap is estimated imprecisely, and a real difference cannot be ruled out.
+
+As for the residual analysis, there are some concerns. The residuals vs fitted plot shows no clear curvature, so Linearity (L) holds. According to our plots the spread looks like it grows from about $\pm$\$15,000 for assistant professors to $\pm$\$50,000 for full professors, so constant variance (E) is in doubt. The normal QQ plot follows the line in the centre, but its upper tail has a right skew, and the largest residual is about \$100,000. Since the residuals are right-skewed, normality (N) is also in doubt. 
+
+#### Relationship between salary (USD) and the predictors
+
+**Sex:** Male professors earn more on average than female professors, and their salaries vary more.
+
+**Academic rank:** Full professors earn considerably more on average than assistant and associate professors, so rank is a key predictor. Of the 266 full professors, 248 (93.2%) are men, so differences in rank may explain much of the raw gap between men and women, and rank must be controlled for.
+
+**Experience:** Salary is positively correlated with both years since PhD (r = 0.42) and years of service (r = 0.33): professors with more experience tend to earn more, more weakly so for years of service.
+
+**Discipline:** Professors in applied departments earn more on average than those in theoretical departments, so discipline is included as a predictor.
+
+### Potential data issues
+
+**Unequal group sizes:** There are only 39 women (9.8%) against 358 men, so any estimate involving sex is less precise.
+
+**Multicollinearity:** Years since PhD and years of service both measure experience and are strongly correlated (r = 0.91). We examine this in 3.5 and 5.3.
+
+**Potential outliers:** Three salaries are unusually high (\$204,000, \$205,500 and \$231,545). We check whether they influence the fit in 5.2.
 
 #### Unusual observations 
 We observe considerable variability, as the data points are widely spread around the regression line. We also observe a trumpet-shaped pattern (trend), suggesting that the variance of the residuals may not be constant.
-
-
-# Setup
 
 ```{r data, echo=FALSE, results = 'hide', message = FALSE, warning = FALSE}
 library(ggplot2)
