@@ -1294,6 +1294,14 @@ constant variance (E) is in doubt. The normal QQ plot follows the line
 in the centre, but its upper tail has a right skew, and the largest
 residual is about $100,000. Since the residuals are right-skewed,
 normality (N) is also in doubt.</p>
+<p>(discussed in 5.1) No separate validation set. For consistency with
+the rest of the report, model selection and the final fit both use all
+397 professors. The chosen model was picked because it fits these data
+well, so its R² and pvalues are somewhat optimistic, and how well it
+predicts new professors has not been checked on data kept aside, for
+instance with a training/validation split and the MSPE. PRESS, which
+predicts each professor from a fit that leaves that professor out, gives
+a partial check.</p>
 </div>
 </div>
 
