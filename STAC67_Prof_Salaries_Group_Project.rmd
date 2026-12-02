@@ -88,23 +88,21 @@ d2 <- abs(e[!grp] - median(e[!grp]))
 t.test(d1, d2, var.equal = TRUE)
 ```
 
-**Residuals vs fitted**: Based on the salary ranges for each rank, the points seem to fall into clusters by rank. Assistant and associate professors have fitted values of about \$70–105k, and full professors about \$115–145k. The red line is flat, so *linearity* looks fine. The spread is much wider in the full-professor cluster (roughly ±\$60k, against ±\$20k for juniors), which is a funnel shape and questions *equal variance* (E).
-**Normal Q–Q**: the middle follows the line, but the upper tail bends above it. The three largest residuals, labelled with their salaries in the residuals vs fitted plot, are the three high salaries from [D1] (\$231,545, \$205,500 and \$204,000), all full professors. Residuals are right-skewed, so *normality* (N) is questioned.
+**Residuals vs fitted**:The red line is flat, so *linearity* looks fine. The spread is much wider in the full-professor cluster, which is a funnel shape and questions *equal variance* (E).
+**Normal Q–Q**: the middle follows the line, but the upper tail bends above it. Residuals are right-skewed, so *normality* (N) is questioned.
 **Shapiro–Wilk**: W = 0.969, p = 1.6×10⁻⁷. Reject normality.
 **Brown–Forsythe**: the high-fitted group's mean absolute deviation is \$21,983, against \$10,869 for the low-fitted group, about twice as large. With t = 7.65 on 395 df and p = 1.6×10⁻¹³, reject *equal variance*. 
 
-**Conclusion**: the linearity assumption holds, but normality and equal variance fail. The pattern is right skew with spread growing as salary rises, which is a sign that the response needs a transformation. That justifies a Box-Cox step next. 
+That justifies a Box-Cox step next. 
 
-Box-Cox (read $\hat{\lambda}$ and its 95% CI off the plot):
+**Box-Cox.** The 95% CI for λ is roughly (−1.1, −0.5). It excludes 0 (log) and 1 (no
+transformation) but contains −1 (reciprocal), so we compare log(salary) with 1/salary.
 
 ```{r boxcox, echo=FALSE, results = 'hide', message = FALSE, fig.height=4.5, fig.align="center", fig.show="hide"}
 library(MASS)
 boxcox(m0)
 ```
 
-The Box-Cox plot shows that the 95% CI for lambda is roughly (-1.1, -0.5), which does not include 0 (log/ln) or 1 (no transformation), but does contain -1 (reciprocal). Because the skew and growing spread are the pattern for which ln Y is recommended, and because log coefficients give the sex effect as a percentage difference, we will compare ln Y with the reciprocal (λ = -1, inside the CI). 
-
-Comparing log(salary) and 1/salary:
 
 ```{r compare-transformations, echo=FALSE, results = 'hide', message = FALSE}
 
@@ -138,9 +136,9 @@ summary(m1)
 | Brown–Forsythe p | 1.6×10⁻¹³ | 3.3×10⁻⁶ | 0.10 |
 | Residual SD, Prof ÷ AsstProf | 3.76 | 2.56 | 1.72 |
 
-We compared log(salary) with 1/salary, the reciprocal that lies inside the interval. The log gave clearly more normal residuals (Shapiro–Wilk p = 0.022 vs 1.8×10⁻⁵), and its coefficients read as percentage differences. The reciprocal gave more constant variance (Brown–Forsythe p = 0.10 vs 3.3×10⁻⁶).
+The log gave clearly more normal residuals (Shapiro–Wilk p = 0.022 vs 1.8×10⁻⁵), and its coefficients read as percentage differences. The reciprocal gave more constant variance (Brown–Forsythe p = 0.10 vs 3.3×10⁻⁶).
 
-So, we adopt log(salary). It corrects the skew and makes the residuals roughly symmetric, but equal variance is still violated, mainly because full professors' salaries vary more than other ranks'. We choose log over the reciprocal because it gives more normal residuals, interpretable coefficients, is typical for salaries, and has been discussed more in lecture.
+So, we adopt log(salary). It corrects the skew and makes the residuals roughly symmetric, but equal variance is still violated, mainly because full professors' salaries vary more than other ranks'.
 
 ## 3.3 Polynomial terms
 
@@ -603,18 +601,5 @@ ggplot(d0, aes(sample = resid)) +
 shapiro.test(resid(m0))
 ```
 
-### Figure 2:       (Section 3.3)
 
 
-### Extra: We might not need this
-### Analysis of the Data
-From our first model, we can see that men earn an estimated $4,800 more than women with other factors held constant, but the difference is not statistically significant (t = 1.24, p = 0.22). After accounting for rank, experience and discipline, the data show no significant salary difference between men and women. However, the standard error is $3,859 which is nearly as large as the estimate, so the gap is estimated imprecisely, and a real difference cannot be ruled out.
-
-As for the residual analysis, there are some concerns. The residuals vs fitted plot shows no clear curvature, so Linearity (L) holds. According to our plots the spread looks like it grows from about ±$15,000 for assistant professors to ±$50,000 for full professors, so constant variance (E) is in doubt. The normal QQ plot follows the line in the centre, but its upper tail has a right skew, and the largest residual is about $100,000. Since the residuals are right-skewed, normality (N) is also in doubt. 
-
-\n
-
-(discussed in 5.1) No separate validation set. For consistency with the rest of the report, model selection and the final fit
-both use all 397 professors. The chosen model was picked because it fits these data well, so its R² and pvalues are somewhat optimistic, and how well it predicts new professors has not been checked on data
-kept aside, for instance with a training/validation split and the MSPE. PRESS, which predicts each
-professor from a fit that leaves that professor out, gives a partial check.
