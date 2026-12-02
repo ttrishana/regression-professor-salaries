@@ -1,5 +1,5 @@
 ---
-title: "C67 Report"
+title: "STAC67 Project: Models and Methods for Professors' Salary"
 output: html_document
 fontsize: 10pt
 ---
@@ -585,7 +585,7 @@ Overall, academic rank and discipline are associated with professors' salaries, 
 
 
 ### Figure 1: Inital Model (m0) Diagnostics (Section 3.2)
-```{r m0-diagnostics, echo=FALSE, results = 'hide', message = FALSE, fig.height=3, fig.width=6.5, fig.align="center"}
+```{r m0-diagnostics, echo=FALSE, results = 'hide', message = FALSE, out.width="50%", fig.width=5}
 # draw the standard residual plots and run the Shapiro test
 library(ggplot2)
 d0 <- data.frame(fitted = fitted(m0), resid = resid(m0), case = 1:n)
